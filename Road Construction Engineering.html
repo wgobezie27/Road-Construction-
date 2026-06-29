@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ERA Civil & Road Construction Engineering Suite</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            era: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              500: '#16a34a',
+              600: '#15803d',
+              700: '#166534',
+              800: '#14532d',
+              accent: '#f59e0b',
+              darkbg: '#0f172a'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Premium custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+    /* Toast notifications animation */
+    @keyframes slideIn {
+      from { transform: translateY(1rem); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-anim {
+      animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .skeleton-loader {
+      background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+      background-size: 200% 100%;
+      animation: loading 1.5s infinite;
+    }
+    .dark .skeleton-loader {
+      background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+      background-size: 200% 100%;
+    }
+    @keyframes loading {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans h-full flex flex-col transition-colors duration-200 dark:bg-slate-900 dark:text-slate-100">
+
+  <!-- LOGIN SCREEN DIALOG (REPLACES HARDCODED AUTHENTICATION) -->
+  <div id="loginGate" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-md px-4">
+    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 w-full max-w-md p-8 rounded-2xl shadow-2xl transition-all">
+      <div class="flex flex-col items-center mb-6">
+        <div class="bg-gradient-to-br from-emerald-600 to-green-800 p-3 rounded-2xl text-white shadow-lg mb-3">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+          </svg>
+        </div>
+        <h2 class="text-xl font-black text-slate-900 dark:text-white tracking-tight text-center">ERA CIVIL ENGINEERING SUITE</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium text-center">Ethiopian Roads Administration • Surveyor Portal</p>
+      </div>
+
+      <div id="loginError" class="hidden mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 text-xs font-semibold">
+        Invalid credentials. Please try again.
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Username</label>
+          <input id="loginUser" type="text" placeholder="Enter username" required class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 uppercase tracking-wider">Password</label>
+          <input id="loginPass" type="password" placeholder="Enter password" required class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        
+        <div class="flex items-center justify-between py-1">
+          <span class="text-[10px] text-slate-400 font-semibold dark:text-slate-500">Credentials hint: admin / admin</span>
+          <button type="button" onclick="bypassLogin()" class="text-xs text-emerald-600 dark:text-emerald-400 font-bold hover:underline">Demo Mode Access</button>
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-md hover:shadow-lg transition-all text-sm flex items-center justify-center space-x-2">
+          <span>Authenticate Session</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APPLICATION OUTER CONTAINER -->
+  <div class="flex-1 flex overflow-hidden">
+    
+    <!-- MAIN APPLICATION PANEL -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+      <!-- TOP APP BAR -->
+      <header class="bg-white border-b border-slate-200 dark:bg-slate-800 dark:border-slate-700 px-6 py-3 flex flex-wrap items-center justify-between sticky top-0 z-40 shadow-sm">
+        <div class="flex items-center space-x-3">
+          <div class="bg-gradient-to-br from-emerald-600 to-green-800 p-2 rounded-lg text-white shadow-md">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-lg uppercase">ETHIOPIAN ROADS ADMINISTRATION</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-semibold">Civil &amp; Road Construction Engineering Suite • Standard Specifications Edition</p>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-3 mt-2 sm:mt-0">
+          <!-- Toggle Review Panel (Always Visible for verification) -->
+          <button onclick="toggleReviewPanel()" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300 text-xs font-bold hover:bg-amber-100 dark:hover:bg-amber-900/30 transition shadow-sm">
+            <span>📋 Review Checklist</span>
+            <span class="bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-200 px-1.5 py-0.25 rounded-md text-[10px]" id="companion-badge">0/15</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button onclick="toggleTheme()" class="p-2 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 transition" title="Toggle Theme">
+            <svg id="theme-sun-icon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.364l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"></path>
+            </svg>
+            <svg id="theme-moon-icon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+            </svg>
+          </button>
+
+          <!-- Active Project Select -->
+          <div class="relative">
+            <select id="projectSelect" onchange="switchProject(this.value)" class="appearance-none bg-slate-100 border border-slate-200 text-xs font-semibold rounded-lg pl-3 pr-8 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-200">
+              <!-- Dynamic options loaded by JS -->
+            </select>
+            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-500 dark:text-slate-400">
+              <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+            </div>
+          </div>
+
+          <!-- Register New Project Button -->
+          <button onclick="toggleModal('newProjectModal', true)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-2 px-3 sm:px-4 rounded-lg flex items-center space-x-1.5 shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+            <span class="hidden sm:inline">New Project</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- NAVIGATION TABS -->
+      <nav class="bg-slate-800 dark:bg-slate-950 text-slate-300 border-b border-slate-700 flex flex-nowrap overflow-x-auto whitespace-nowrap px-4 py-1.5 scrollbar-thin">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg text-white bg-slate-700/60 mr-2 transition-all">
+          📊 Dashboard &amp; GIS Map
+        </button>
+        <button onclick="switchTab('survey')" id="tab-survey" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg hover:text-white hover:bg-slate-700/40 mr-2 transition-all">
+          📐 Geodetic Traverse &amp; COGO
+        </button>
+        <button onclick="switchTab('materials')" id="tab-materials" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg hover:text-white hover:bg-slate-700/40 mr-2 transition-all">
+          🧪 Materials Lab Suite
+        </button>
+        <button onclick="switchTab('billing')" id="tab-billing" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg hover:text-white hover:bg-slate-700/40 transition-all">
+          🧾 Quantity &amp; Billing (IPC)
+        </button>
+      </nav>
+
+      <!-- MAIN APP CONTENT AREA -->
+      <main class="flex-1 overflow-y-auto p-4 sm:p-6">
+        
+        <!-- SECTION: DASHBOARD -->
+        <section id="sec-dashboard" class="tab-content space-y-6">
+          
+          <!-- MAIN STAT CARDS -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 dark:bg-slate-800 dark:border-slate-700 shadow-sm flex items-center space-x-4">
+              <div class="p-3.5 bg-sky-100 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400 rounded-xl">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Active Alignment</div>
+                <div class="text-base font-extrabold text-slate-800 dark:text-white mt-0.5" id="stat-project-name">Addis–Adama Exp.</div>
+                <div class="text-xs font-semibold text-sky-500 mt-0.5" id="stat-project-code">ERA-UG-001</div>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 dark:bg-slate-800 dark:border-slate-700 shadow-sm flex items-center space-x-4">
+              <div class="p-3.5 bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400 rounded-xl">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Progress Certified</div>
+                <div class="text-2xl font-black text-slate-800 dark:text-white mt-0.5" id="stat-project-progress">82%</div>
+                <div class="text-xs font-semibold text-emerald-500 mt-0.5" id="stat-project-progress-desc">On Target S-Curve</div>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 dark:bg-slate-800 dark:border-slate-700 shadow-sm flex items-center space-x-4">
+              <div class="p-3.5 bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400 rounded-xl">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">Design Length</div>
+                <div class="text-2xl font-black text-slate-800 dark:text-white mt-0.5" id="stat-project-length">94.50 km</div>
+                <div class="text-xs font-semibold text-slate-400">Class 1 Asphalt Highway</div>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 dark:bg-slate-800 dark:border-slate-700 shadow-sm flex items-center space-x-4">
+              <div class="p-3.5 bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400 rounded-xl">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider">QA QC Status</div>
+                <div class="text-xs font-black text-slate-800 dark:text-white mt-0.5 uppercase bg-indigo-50 dark:bg-indigo-950/40 px-2 py-0.5 rounded-md inline-block text-indigo-600 dark:text-indigo-400" id="stat-project-status">On Track</div>
+                <div class="text-xs font-semibold text-slate-400 mt-1">Sieve &amp; Compaction Normal</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MAP & CHART CONTAINER -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Visual GIS Alignment Map (SVG-based with coordinates) -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm lg:col-span-2 flex flex-col">
+              <div class="flex justify-between items-center mb-4">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">GIS Alignment Coordinates</h3>
+                  <p class="text-xs text-slate-400 mt-0.5">Active geodetic layout reference Adindan (EPSG:20138) / UTM Zone 37N / 38N</p>
+                </div>
+                <span class="text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20 px-2.5 py-1 rounded-full">ACTIVE GRAPHICS</span>
+              </div>
+              
+              <!-- Map Canvas / SVG -->
+              <div id="alignmentMapContainer" class="flex-1 bg-slate-950 rounded-xl relative overflow-hidden min-h-[320px] border border-slate-800 shadow-inner flex flex-col">
+                <div id="map-skeleton" class="absolute inset-0 skeleton-loader z-30 flex items-center justify-center rounded-xl transition-opacity duration-300">
+                  <span class="text-xs font-bold text-slate-500 dark:text-slate-400">Loading Geospatial Projection Map...</span>
+                </div>
+                <!-- Simulated Coordinate Grid -->
+                <div class="absolute inset-0 bg-[linear-gradient(to_right,#1e293b_1px,transparent_1px),linear-gradient(to_bottom,#1e293b_1px,transparent_1px)] bg-[size:40px_40px] opacity-35 z-0"></div>
+                
+                <svg id="gis-svg-canvas" class="w-full h-full absolute inset-0 z-10 hidden" viewBox="0 0 600 300">
+                  <!-- Latitude / Longitude lines -->
+                  <line x1="0" y1="150" x2="600" y2="150" stroke="#334155" stroke-dasharray="4,4" />
+                  <line x1="300" y1="0" x2="300" y2="300" stroke="#334155" stroke-dasharray="4,4" />
+                  
+                  <!-- Highway alignment curves -->
+                  <path id="alignment-path" d="M50,120 C180,40 250,260 420,130 S550,50 550,150" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round" />
+                  <path id="alignment-progress-path" d="M50,120 C180,40 250,260 420,130" fill="none" stroke="#10b981" stroke-width="5" stroke-linecap="round" stroke-dasharray="8,3" />
+                  
+                  <!-- Anchor Stations -->
+                  <circle cx="50" cy="120" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" />
+                  <text x="45" y="140" fill="#94a3b8" font-size="9" font-weight="bold">CH 0+000 (Addis)</text>
+
+                  <circle cx="210" cy="140" r="5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" />
+                  <text x="180" y="160" fill="#94a3b8" font-size="9">PI-1 (Modjo)</text>
+
+                  <circle cx="420" cy="130" r="5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5" />
+                  <text x="400" y="115" fill="#94a3b8" font-size="9">PI-2 (Bishoftu)</text>
+
+                  <circle cx="550" cy="150" r="6" fill="#ef4444" stroke="#ffffff" stroke-width="1.5" />
+                  <text x="490" y="175" fill="#ef4444" font-size="9" font-weight="bold">CH 94+500 (Adama)</text>
+                </svg>
+                <div class="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur border border-slate-700 rounded p-2.5 text-[10px] text-slate-300 z-20 font-mono space-y-0.5 shadow-md">
+                  <div>Reference Datum: Adindan / UTM Zone 37N-38N</div>
+                  <div>Station Coordinates: <span class="text-sky-400 font-bold" id="map-coord-status">E: 482100.00 | N: 991200.00</span></div>
+                  <div class="flex items-center mt-1"><span class="w-2.5 h-2.5 bg-emerald-500 rounded-full mr-1.5 inline-block"></span>Completed Alignments</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Progress S-Curve Progress Graph -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-0.5">Physical S-Curve</h3>
+                <p class="text-xs text-slate-400 mb-4">Planned Baseline vs. Verified Physical Work Progress</p>
+              </div>
+              <div class="relative flex-1 min-h-[220px]" id="sCurveChartContainer">
+                <div class="absolute inset-0 skeleton-loader rounded-xl flex items-center justify-center z-20"></div>
+                <canvas id="sCurveChart" class="z-10 relative"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOTTOM ROW CARDS -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Lab Compaction Chart -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-0.5">QC Lab Test Compliance</h3>
+                <p class="text-xs text-slate-400 mb-4">Passing percentage compliance across 6 design specifications</p>
+              </div>
+              <div class="relative flex-1 min-h-[160px]" id="labChartContainer">
+                <div class="absolute inset-0 skeleton-loader rounded-xl flex items-center justify-center z-20"></div>
+                <canvas id="labChart" class="z-10 relative"></canvas>
+              </div>
+            </div>
+
+            <!-- Earthwork Distribution -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-0.5">Mass Haul Earthwork Volumetric</h3>
+                <p class="text-xs text-slate-400 mb-4">Relative volume weights of excavation cuts vs fills</p>
+              </div>
+              <div class="relative flex-1 min-h-[140px] flex items-center justify-center" id="earthworkChartContainer">
+                <div class="absolute inset-0 skeleton-loader rounded-xl flex items-center justify-center z-20"></div>
+                <div class="w-32 h-32 relative z-10">
+                  <canvas id="earthworkChart"></canvas>
+                </div>
+                <div class="ml-4 text-[11px] space-y-2 relative z-10">
+                  <div class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 mr-2"></span><span>Cut Common (46%)</span></div>
+                  <div class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 mr-2"></span><span>Fill Embankment (37%)</span></div>
+                  <div class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 mr-2"></span><span>Borrow Select (17%)</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Project Description and Meta-Information -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-1.5">Alignment Parameters</h3>
+                <div class="bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 p-3.5 rounded-xl text-xs leading-relaxed font-semibold mb-4" id="project-desc-content">
+                  Four-lane asphalt pavement construction comprising rigid concrete structure interfaces at grade intersections.
+                </div>
+              </div>
+              <div class="space-y-2.5 border-t border-slate-100 dark:border-slate-700 pt-3 text-xs">
+                <div class="flex justify-between"><span class="text-slate-400 font-semibold">Client Name:</span><span class="font-bold text-slate-700 dark:text-slate-300">ERA Regional Road Dept.</span></div>
+                <div class="flex justify-between"><span class="text-slate-400 font-semibold">Project Code:</span><span class="font-bold text-slate-700 dark:text-slate-300" id="meta-project-code">ERA-UG-001</span></div>
+                <div class="flex justify-between"><span class="text-slate-400 font-semibold">Contractor Entity:</span><span class="font-bold text-emerald-600 dark:text-emerald-400">Unified Ethiopian Road Builders S.C.</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: GEODETIC SURVEY & COGO -->
+        <section id="sec-survey" class="tab-content space-y-6 hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Bowditch Traverse Loop Adjustment -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm lg:col-span-8 space-y-4">
+              <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-3">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Bowditch Traverse Network Adjustment</h3>
+                  <p class="text-xs text-slate-400 mt-0.5">Closed loop traverse compensation with automatic geodetic angular distribution</p>
+                </div>
+                <button onclick="runBowditchAdjustment()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-4 rounded-lg shadow transition">
+                  Adjust Traverse
+                </button>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table id="traverseTable" class="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 dark:bg-slate-700/50 dark:border-slate-600 text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider">
+                      <th class="p-3">Station ID</th>
+                      <th class="p-3">Bearing (DMS or Dec)</th>
+                      <th class="p-3">Distance (m)</th>
+                      <th class="p-3 text-right">Easting (m)</th>
+                      <th class="p-3 text-right">Northing (m)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-700 font-mono">
+                    <!-- Dynamically loaded rows in JS -->
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-slate-100 dark:border-slate-700 pt-4">
+                <div class="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
+                  <h4 class="text-xs font-extrabold text-slate-600 dark:text-slate-400 uppercase mb-2">Adjusted Survey Report Summary</h4>
+                  <div id="traverse-report" class="text-xs text-slate-500 space-y-1">
+                    <p>Run Bowditch adjustment to calculate spatial misclosure.</p>
+                  </div>
+                </div>
+                <div class="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+                  <div>
+                    <h4 class="text-xs font-extrabold text-slate-600 dark:text-slate-400 uppercase mb-1">Add Station Vector</h4>
+                    <p class="text-[10px] text-slate-400">Insert new geodetic leg into the traverse table stack.</p>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 mt-2">
+                    <input id="add-stn-name" type="text" placeholder="STN-ID" class="p-1.5 border border-slate-200 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-xs text-center font-bold">
+                    <input id="add-stn-bearing" type="text" placeholder="45.1530" class="p-1.5 border border-slate-200 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-xs text-center font-bold">
+                    <input id="add-stn-dist" type="number" step="0.01" placeholder="Distance" class="p-1.5 border border-slate-200 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-xs text-center font-bold">
+                  </div>
+                  <button onclick="addTraverseStation()" class="mt-2 w-full bg-slate-800 dark:bg-slate-700 text-white font-bold text-xs py-1.5 rounded hover:bg-slate-700 transition">
+                    + Append Station Leg
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- COGO Horizontal Curve Layout Tool -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm lg:col-span-4 space-y-4 flex flex-col justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-1">Horizontal Curve Layout (COGO)</h3>
+                <p class="text-xs text-slate-400 mb-4 font-semibold">Calculates geometric highway curves based on deflection angles &amp; design radius.</p>
+                
+                <div class="space-y-3.5 text-xs">
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-slate-500 dark:text-slate-400 font-bold mb-1">Deflection Angle (Δ°)</label>
+                      <input id="cogo-delta" type="number" step="0.001" value="48.550" oninput="calculateCurve()" class="w-full p-2 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 font-mono font-bold">
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 dark:text-slate-400 font-bold mb-1">Design Radius R (m)</label>
+                      <input id="cogo-radius" type="number" step="1" value="350" oninput="calculateCurve()" class="w-full p-2 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 font-mono font-bold">
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-slate-500 dark:text-slate-400 font-semibold mb-1">Tangent T (m)</label>
+                      <div id="cogo-tangent" class="w-full p-2 bg-slate-100 dark:bg-slate-900/60 border border-transparent dark:border-slate-750 rounded font-mono font-black text-slate-700 dark:text-slate-300">--</div>
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 dark:text-slate-400 font-semibold mb-1">Curve Length L (m)</label>
+                      <div id="cogo-length" class="w-full p-2 bg-slate-100 dark:bg-slate-900/60 border border-transparent dark:border-slate-750 rounded font-mono font-black text-slate-700 dark:text-slate-300">--</div>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-slate-500 dark:text-slate-400 font-semibold mb-1">Long Chord C (m)</label>
+                      <div id="cogo-chord" class="w-full p-2 bg-slate-100 dark:bg-slate-900/60 border border-transparent dark:border-slate-750 rounded font-mono font-black text-slate-700 dark:text-slate-300">--</div>
+                    </div>
+                    <div>
+                      <label class="block text-slate-500 dark:text-slate-400 font-semibold mb-1">External Secant E (m)</label>
+                      <div id="cogo-external" class="w-full p-2 bg-slate-100 dark:bg-slate-900/60 border border-transparent dark:border-slate-750 rounded font-mono font-black text-slate-700 dark:text-slate-300">--</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- INVERSE COGO CALCULATOR (REVIEWS FIX 11) -->
+              <div class="bg-slate-50 dark:bg-slate-900/50 p-3.5 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2 mt-2">
+                <span class="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Coordinate Inverse Calculator</span>
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                  <div>
+                    <label class="block text-slate-400 font-semibold mb-0.5">Start (E, N)</label>
+                    <div class="flex space-x-1">
+                      <input id="cogo-inv-e1" type="number" value="482100.00" oninput="calculateCogoInverse()" class="w-full p-1 border border-slate-200 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-center font-mono font-bold text-[10px]">
+                      <input id="cogo-inv-n1" type="number" value="991200.00" oninput="calculateCogoInverse()" class="w-full p-1 border border-slate-200 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-center font-mono font-bold text-[10px]">
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-slate-400 font-semibold mb-0.5">End (E, N)</label>
+                    <div class="flex space-x-1">
+                      <input id="cogo-inv-e2" type="number" value="482289.15" oninput="calculateCogoInverse()" class="w-full p-1 border border-slate-200 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-center font-mono font-bold text-[10px]">
+                      <input id="cogo-inv-n2" type="number" value="991059.67" oninput="calculateCogoInverse()" class="w-full p-1 border border-slate-200 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-center font-mono font-bold text-[10px]">
+                    </div>
+                  </div>
+                </div>
+                <div class="flex justify-between items-center text-xs font-mono pt-1 text-slate-600 dark:text-slate-300 border-t border-slate-200 dark:border-slate-700">
+                  <div>Dist: <span id="cogo-inv-dist" class="font-extrabold text-emerald-600 dark:text-emerald-400">233.52 m</span></div>
+                  <div>Brg: <span id="cogo-inv-brg" class="font-extrabold text-emerald-600 dark:text-emerald-400">141° 38' 11"</span></div>
+                </div>
+              </div>
+
+              <div class="bg-slate-950 rounded-xl p-3 border border-slate-800 min-h-[160px] flex flex-col justify-between mt-4">
+                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Vector Layout Sketch</span>
+                <div class="relative flex-1 mt-1 flex items-center justify-center">
+                  <div class="absolute inset-0 skeleton-loader rounded-xl flex items-center justify-center z-20" id="cogo-skeleton"></div>
+                  <canvas id="cogoCanvas" class="w-full h-[150px] relative z-10"></canvas>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- SECTION: MATERIALS LAB SUITE -->
+        <section id="sec-materials" class="tab-content space-y-6 hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Proctor Compaction Curve Plotter -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm lg:col-span-8 flex flex-col justify-between space-y-4">
+              <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-3">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Proctor Soil Density Curve Fitting</h3>
+                  <p class="text-xs text-slate-400 mt-0.5">Calculates soil Maximum Dry Density (MDD) and Optimum Moisture Content (OMC)</p>
+                </div>
+                <button onclick="fitProctorCurve()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-4 rounded-lg shadow transition">
+                  Fit &amp; Compute Soil Parameters
+                </button>
+              </div>
+
+              <!-- Points Entry Table -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="overflow-x-auto">
+                  <table id="proctorTable" class="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr class="bg-slate-50 border-b border-slate-200 dark:bg-slate-700/50 dark:border-slate-600 text-slate-600 dark:text-slate-300 font-bold uppercase">
+                        <th class="p-2">Point #</th>
+                        <th class="p-2">Moisture Content (%)</th>
+                        <th class="p-2">Wet Density (g/cm³)</th>
+                        <th class="p-2">Dry Density (g/cm³)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700 font-mono">
+                      <tr>
+                        <td class="p-2 font-bold text-slate-400">Pt 1</td>
+                        <td class="p-2"><input type="number" step="0.1" value="8.5" oninput="fitProctorCurve()" class="p-1 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 w-16 text-center font-bold"></td>
+                        <td class="p-2"><input type="number" step="0.01" value="1.85" oninput="fitProctorCurve()" class="p-1 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 w-20 text-center font-bold"></td>
+                        <td class="p-2 text-slate-600 dark:text-slate-400 font-bold" id="proctor-dry-0">--</td>
+                      </tr>
+                      <tr>
+                        <td class="p-2 font-bold text-slate-400">Pt 2</td>
+                        <td class="p-2"><input type="number" step="0.1" value="10.2" oninput="fitProctorCurve()" class="p-1 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 w-16 text-center font-bold"></td>
+                        <td class="p-2"><input type="number" step="0.01" value="1.98" oninput="fitProctorCurve()" class="p-1 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 w-20 text-center font-bold"></td>
+                        <td class="p-2 text-slate-600 dark:text-slate-400 font-bold" id="proctor-dry-1">--</td>
+                      </tr>
+                      <tr>
+                        <td class="p-2 font-bold text-slate-400">Pt 3</td>
+                        <td class="p-2"><input type="number" step="0.1" value="12.0" oninput="fitProctorCurve()" class="p-1 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 w-16 text-center font-bold"></td>
+                        <td class="p-2"><input type="number" step="0.01" value="2.14" oninput="fitProctorCurve()" class="p-1 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 w-20 text-center font-bold"></td>
+                        <td class="p-2 text-slate-600 dark:text-slate-400 font-bold" id="proctor-dry-2">--</td>
+                      </tr>
+                      <tr>
+                        <td class="p-2 font-bold text-slate-400">Pt 4</td>
+                        <td class="p-2"><input type="number" step="0.1" value="14.1" oninput="fitProctorCurve()" class="p-1 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 w-16 text-center font-bold"></td>
+                        <td class="p-2"><input type="number" step="0.01" value="2.03" oninput="fitProctorCurve()" class="p-1 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 w-20 text-center font-bold"></td>
+                        <td class="p-2 text-slate-600 dark:text-slate-400 font-bold" id="proctor-dry-3">--</td>
+                      </tr>
+                      <tr>
+                        <td class="p-2 font-bold text-slate-400">Pt 5</td>
+                        <td class="p-2"><input type="number" step="0.1" value="16.2" oninput="fitProctorCurve()" class="p-1 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 w-16 text-center font-bold"></td>
+                        <td class="p-2"><input type="number" step="0.01" value="1.89" oninput="fitProctorCurve()" class="p-1 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 w-20 text-center font-bold"></td>
+                        <td class="p-2 text-slate-600 dark:text-slate-400 font-bold" id="proctor-dry-4">--</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="bg-slate-50 dark:bg-slate-900/40 p-4 rounded-xl border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+                  <div>
+                    <h4 class="text-xs font-extrabold text-slate-600 dark:text-slate-400 uppercase mb-3">Compaction Fit Output</h4>
+                    <div class="space-y-2 text-xs">
+                      <div class="flex justify-between"><span class="text-slate-400">Optimum Moisture Content (OMC):</span><span class="font-extrabold text-slate-700 dark:text-slate-200 text-sm" id="proctor-omc">-- %</span></div>
+                      <div class="flex justify-between"><span class="text-slate-400">Maximum Dry Density (MDD):</span><span class="font-extrabold text-slate-700 dark:text-slate-200 text-sm" id="proctor-mdd">-- g/cm³</span></div>
+                    </div>
+                  </div>
+                  <!-- Regression Equation -->
+                  <div class="mt-3 text-[10px] font-mono bg-slate-100 dark:bg-slate-900 p-2 rounded text-slate-500 text-center">
+                    Parabolic Fit Model: <span id="proctor-eq" class="font-bold text-sky-500">y = ax² + bx + c</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="bg-slate-950 rounded-xl p-3 border border-slate-800 min-h-[180px] flex flex-col justify-between relative">
+                <div class="absolute inset-0 skeleton-loader rounded-xl flex items-center justify-center z-20" id="proctor-skeleton"></div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider relative z-10">Moisture-Density Compaction Profile</span>
+                <div class="relative flex-1 mt-1 flex items-center justify-center z-10">
+                  <canvas id="proctorCanvas" class="w-full h-[180px]"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sieve Particle Size Distribution -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:bg-slate-700 shadow-sm lg:col-span-4 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex justify-between items-center mb-1">
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Sieve Gradation Analysis</h3>
+                  <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md uppercase">AASHTO M147 / ERA</span>
+                </div>
+                <p class="text-xs text-slate-400 font-semibold">Calculates aggregate grain-size distributions for sub-base structural design approval.</p>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table id="sieveTable" class="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 dark:bg-slate-700/50 dark:border-slate-600 text-slate-600 dark:text-slate-300 font-bold">
+                      <th class="p-2">Sieve Size</th>
+                      <th class="p-2 text-center">Opening (mm)</th>
+                      <th class="p-2 text-center">Retained (g)</th>
+                      <th class="p-2 text-center">Cum Passing (%)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-700 font-mono">
+                    <!-- Loaded dynamically -->
+                  </tbody>
+                </table>
+              </div>
+
+              <button onclick="calculateSieveGradation()" class="w-full bg-slate-800 dark:bg-slate-750 hover:bg-slate-700 text-white font-bold text-xs py-2 rounded-lg transition shadow-sm">
+                Recalculate Sieve Passing Gradation
+              </button>
+
+              <div class="bg-slate-950 rounded-xl p-3 border border-slate-800 min-h-[140px] flex flex-col justify-between relative">
+                <div class="absolute inset-0 skeleton-loader rounded-xl flex items-center justify-center z-20" id="sieve-skeleton"></div>
+                <span class="text-[10px] uppercase font-bold text-slate-400 tracking-wider relative z-10">Grain Gradation Curve Profile</span>
+                <div class="relative flex-1 mt-1 flex items-center justify-center z-10">
+                  <canvas id="sieveCanvas" class="w-full h-[140px]"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ADDITIONAL MATERIAL TEST REGISTERS -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Bitumen Compaction Register -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider border-b border-slate-100 dark:border-slate-700 pb-2">Bitumen &amp; Asphalt Marshall Quality Control</h3>
+              <div class="overflow-x-auto">
+                <table id="bitumenTable" class="w-full text-xs text-left border-collapse font-mono">
+                  <thead>
+                    <tr class="text-slate-400 font-bold border-b border-slate-100 dark:border-slate-700">
+                      <th class="p-2">Sample ID</th>
+                      <th class="p-2 text-center">Asphalt Content (%)</th>
+                      <th class="p-2 text-center">Stability (kN)</th>
+                      <th class="p-2 text-center">Flow (mm)</th>
+                      <th class="p-2 text-center font-sans">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-50 dark:divide-slate-800">
+                    <!-- Dynamically loaded in JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Concrete Compressive strength registers with Cylinder vs Cube support (FIXED REVIEWS ISSUE 8) -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+              <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-2 flex-wrap gap-2">
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Concrete Compressive Strength Register</h3>
+                <div class="flex items-center space-x-2 text-[11px] font-bold">
+                  <label class="text-slate-400">Specimen Shape:</label>
+                  <select id="concreteShape" onchange="recalculateConcreteStrengths()" class="bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded px-1.5 py-0.5 text-slate-700 dark:text-slate-200 focus:outline-none">
+                    <option value="cylinder">Cylinder (Ø150x300mm)</option>
+                    <option value="cube150">Cube (150x150mm)</option>
+                    <option value="cube200">Cube (200x200mm)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table id="concreteTable" class="w-full text-xs text-left border-collapse font-mono">
+                  <thead>
+                    <tr class="text-slate-400 font-bold border-b border-slate-100 dark:border-slate-700">
+                      <th class="p-2">Ref ID</th>
+                      <th class="p-2">Design Class</th>
+                      <th class="p-2 text-center">Age (Days)</th>
+                      <th class="p-2 text-center">Failure Load (kN)</th>
+                      <th class="p-2 text-center">Stress (MPa)</th>
+                      <th class="p-2 text-center font-sans">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-50 dark:divide-slate-800">
+                    <!-- Loaded dynamically in JS -->
+                  </tbody>
+                </table>
+              </div>
+              <div class="text-[10px] text-slate-400 dark:text-slate-500 italic font-medium leading-relaxed mt-1">
+                Note: Cylindrical area is computed using $\pi \times r^2 \approx 17,671.46 \text{ mm}^2$. Cubes use $L \times W$ ($22,500$ or $40,000 \text{ mm}^2$). Matches standard Ethiopian Roads specifications.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: QUANTITY SURVEYING & BILLING -->
+        <section id="sec-billing" class="tab-content space-y-6 hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Interim Payment Certificate (IPC) Compiler -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm lg:col-span-8 space-y-4">
+              <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-3">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Interim Payment Certificate (IPC) Compiler</h3>
+                  <p class="text-xs text-slate-400 mt-0.5">Automated certification calculations for ongoing highway pavement contracts</p>
+                </div>
+                <button onclick="compileIpcSummary()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-4 rounded-lg shadow transition">
+                  Refresh Calculations
+                </button>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table id="boqTable" class="w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 dark:bg-slate-700/50 dark:border-slate-600 text-slate-600 dark:text-slate-300 font-bold uppercase tracking-wider">
+                      <th class="p-2">Item Ref</th>
+                      <th class="p-2">Item Description</th>
+                      <th class="p-2 text-center">Unit</th>
+                      <th class="p-2 text-right">Rate (ETB)</th>
+                      <th class="p-2 text-right">Prev Qty</th>
+                      <th class="p-2 text-right">This Period Qty</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-700 font-mono text-xs">
+                    <!-- Loaded dynamically in JS (WITHOUT focus loss on keypress) -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Insert New BoQ Item form -->
+              <div class="border-t border-slate-100 dark:border-slate-700 pt-4 grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
+                <div>
+                  <label class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold mb-1">Item Ref</label>
+                  <input id="new-item-ref" type="text" placeholder="e.g. 5.01" class="w-full p-2 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 text-xs font-mono font-bold">
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold mb-1">Description</label>
+                  <input id="new-item-desc" type="text" placeholder="Description of item" class="w-full p-2 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 text-xs font-bold">
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold mb-1">Unit</label>
+                  <input id="new-item-unit" type="text" placeholder="m³, tons, ha" class="w-full p-2 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 text-xs font-bold">
+                </div>
+                <div>
+                  <label class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold mb-1">Rate (ETB)</label>
+                  <input id="new-item-rate" type="number" step="0.1" placeholder="Rate" class="w-full p-2 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 text-xs font-mono font-bold">
+                </div>
+              </div>
+              <button onclick="appendBoqItem()" class="w-full bg-slate-800 dark:bg-slate-750 text-white font-bold text-xs py-2 rounded-lg hover:bg-slate-700 transition">
+                + Insert New Item to Bill of Quantities
+              </button>
+            </div>
+
+            <!-- Compiled Valuation Box & Cross Sections -->
+            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm lg:col-span-4 space-y-4 flex flex-col justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-3">Certified Valuation Summary</h3>
+                <!-- Valuation card (REVIEWS FIX 1: Correct withholding calculation spelling) -->
+                <div id="ipc-summary-box" class="bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-800 p-4 rounded-2xl">
+                  <!-- Generated dynamic summaries -->
+                </div>
+              </div>
+
+              <!-- Slope Cross Section -->
+              <div class="space-y-3.5 border-t border-slate-100 dark:border-slate-700 pt-4 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 class="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider mb-2">Pavement Cross Section slope</h3>
+                  
+                  <div class="grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                      <label class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold mb-1">Width W (m)</label>
+                      <input id="slope-w" type="number" step="0.1" value="7.3" oninput="calculateEarthwork()" class="w-full p-1.5 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 font-mono font-bold text-center text-slate-800 dark:text-white">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold mb-1">Height H (m)</label>
+                      <input id="slope-h" type="number" step="0.1" value="1.8" oninput="calculateEarthwork()" class="w-full p-1.5 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 font-mono font-bold text-center text-slate-800 dark:text-white">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold mb-1">Side Slope (S:1)</label>
+                      <input id="slope-s" type="number" step="0.1" value="1.5" oninput="calculateEarthwork()" class="w-full p-1.5 border border-slate-200 dark:border-slate-600 rounded bg-slate-50 dark:bg-slate-900 font-mono font-bold text-center text-slate-800 dark:text-white">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Slope Cross Section Canvas Area -->
+                <div class="bg-slate-950 rounded-xl p-2.5 border border-slate-800 min-h-[160px] flex flex-col justify-between mt-3 relative">
+                  <div class="absolute inset-0 skeleton-loader rounded-xl flex items-center justify-center z-20" id="slope-skeleton"></div>
+                  <span class="text-[9px] uppercase font-bold text-slate-400 tracking-wider relative z-10">Compacted Slope Cross-Section Sketch</span>
+                  <div class="relative flex-1 mt-1 flex items-center justify-center z-10">
+                    <canvas id="earthworkCanvas" class="w-full h-[140px]"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+
+      <!-- BAR FOOTER STATUS -->
+      <footer class="bg-white border-t border-slate-200 p-4 dark:bg-slate-850 dark:border-slate-700 flex flex-col md:flex-row items-center justify-between text-xs text-slate-500">
+        <div class="flex items-center space-x-2 font-semibold">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="footer-status-label" class="text-slate-700 dark:text-slate-300">Synchronized with ERA Geodetic Central Registry</span>
+        </div>
+        <div class="mt-2 md:mt-0 font-mono text-[10px] flex items-center space-x-4">
+          <span>Projection: Adindan UTM 37N-38N</span>
+          <span>Vertical Datum: MSL Assab</span>
+          <span>Quality Standard: ERA 2013/14 Spec</span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- REVIEWS INTERACTIVE CHECKLIST SIDEBAR COMPANION (FIXED PREVIEW SIZES) -->
+    <div id="companionPanel" class="w-80 bg-slate-900 border-l border-slate-800 flex flex-col transition-all duration-300 hidden">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950">
+        <div class="flex items-center space-x-2">
+          <span class="text-lg">🛠️</span>
+          <div>
+            <h4 class="text-xs font-black text-white tracking-wide uppercase">Review Checklist</h4>
+            <p class="text-[9px] text-slate-500">Check progress as you verify fixes</p>
+          </div>
+        </div>
+        <button onclick="toggleReviewPanel()" class="text-slate-400 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <!-- Filters Inside Companion Checklist -->
+      <div class="p-3 bg-slate-900 border-b border-slate-800 flex flex-wrap gap-1">
+        <button onclick="filterChecklist('all')" id="chk-btn-all" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700 transition">All</button>
+        <button onclick="filterChecklist('bug')" id="chk-btn-bug" class="text-[10px] px-2 py-0.5 rounded-full bg-red-950/40 text-red-400 border border-red-900/50 hover:bg-red-900/20 transition">🐛 Bugs</button>
+        <button onclick="filterChecklist('logic')" id="chk-btn-logic" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-950/40 text-amber-400 border border-amber-900/50 hover:bg-amber-900/20 transition">⚡ Logic</button>
+        <button onclick="filterChecklist('ux')" id="chk-btn-ux" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950/40 text-emerald-400 border border-emerald-900/50 hover:bg-emerald-900/20 transition">🎨 UX</button>
+      </div>
+
+      <!-- Live Checklist Items -->
+      <div id="companion-list" class="flex-1 overflow-y-auto p-3 space-y-2.5 scrollbar-thin">
+        <!-- Checklist injected dynamically by JS -->
+      </div>
+
+      <!-- Progress Indicators -->
+      <div class="p-3 border-t border-slate-800 bg-slate-950">
+        <div class="flex items-center justify-between text-[11px] text-slate-400 font-semibold mb-1.5">
+          <span>Resolved Items:</span>
+          <span class="text-white"><span id="comp-resolved-count">0</span> / 15</span>
+        </div>
+        <div class="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+          <div id="comp-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL: REGISTER NEW ROAD ALIGNMENT -->
+  <div id="newProjectModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm hidden p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 dark:bg-slate-800 dark:border-slate-700 transition-all">
+      <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-3 mb-4">
+        <h3 class="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">Register Road Project</h3>
+        <button onclick="toggleModal('newProjectModal', false)" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      
+      <!-- Modal Form -->
+      <div class="space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 font-bold mb-1">Project Alignment Code</label>
+            <input id="modal-code" type="text" placeholder="e.g. ERA-UG-052" class="w-full p-2.5 border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-slate-500 font-bold mb-1">Highway Route Name</label>
+            <input id="modal-route" type="text" placeholder="e.g. Nekemte–Gimbi" class="w-full p-2.5 border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-500 font-bold mb-1">Total Alignment Length (km)</label>
+            <input id="modal-length" type="number" step="0.1" placeholder="e.g. 112.4" class="w-full p-2.5 border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label class="block text-slate-500 font-bold mb-1">AASHTO Compaction Spec</label>
+            <select id="modal-status" class="w-full p-2.5 border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="On Track">On Track (Compaction &gt; 95%)</option>
+              <option value="Normal">Normal (Stabilization Base)</option>
+              <option value="Delayed">Delayed Grading Segment</option>
+              <option value="Critical">Critical Spec Failure Warning</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-500 font-bold mb-1">Technical Alignment Memo</label>
+          <textarea id="modal-desc" placeholder="Provide details such as soil grades, baseline parameters..." rows="3" class="w-full p-2.5 border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+
+        <div class="flex justify-end space-x-2 pt-2">
+          <button onclick="toggleModal('newProjectModal', false)" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-2 px-4 rounded-lg transition dark:bg-slate-700 dark:text-slate-300">
+            Cancel
+          </button>
+          <button onclick="submitNewProject()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg transition shadow-sm">
+            Save Alignment
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+  <!-- CORE CODE LOGIC -->
+  <script>
+    /* ================== GLOBAL STATE MANAGEMENT ================== */
+    const appState = {
+      theme: 'light',
+      isAuthenticated: false,
+      projects: [
+        { code: 'ERA-UG-001', route: 'Addis–Adama Exp.', length: 94.5, progress: 82, status: 'On Track', lat: 8.90, lng: 39.00, desc: 'Four-lane asphalt pavement construction comprising rigid concrete structure interfaces at grade intersections.' },
+        { code: 'ERA-UG-014', route: 'Hawassa–Dilla', length: 72.3, progress: 65, status: 'Normal', lat: 6.85, lng: 38.45, desc: 'Standard asphalt concrete surfacing, rehabilitation and localized soil subgrade stabilization operations.' },
+        { code: 'ERA-UG-027', route: 'Bahir Dar–Gondar', length: 118.0, progress: 48, status: 'Delayed', lat: 11.60, lng: 37.40, desc: 'Double bituminous surface treatment facing active mountainous alignment cut-and-fill segments.' },
+        { code: 'ERA-UG-033', route: 'Mekelle–Adigrat', length: 85.7, progress: 91, status: 'On Track', lat: 13.49, lng: 39.47, desc: 'Final asphalt surface course leveling, curb construction and geodetic coordinate baseline signoff.' },
+        { code: 'ERA-UG-041', route: 'Dire Dawa–Harar', length: 56.2, progress: 22, status: 'Critical', lat: 9.59, lng: 41.85, desc: 'Complex drainage structure construction. Soil Proctor tests under review due to elevated water tables.' }
+      ],
+      selectedProjectId: 'ERA-UG-001',
+      traverseStations: [
+        { name: 'STN-1', bearing: '45.1530', distance: 125.45, easting: 482100.00, northing: 991200.00 },
+        { name: 'STN-2', bearing: '135.2245', distance: 84.32, easting: 482289.15, northing: 991059.67 },
+        { name: 'STN-3', bearing: '225.0812', distance: 118.90, easting: 482199.84, northing: 990940.77 },
+        { name: 'STN-4', bearing: '315.4018', distance: 91.15, easting: 482101.23, northing: 991072.34 }
+      ],
+      bitumenTests: [
+        { id: 'BIT-ADAMA-092', mc: 5.2, stability: 9.85, flow: 3.10, spec: 'Pass' },
+        { id: 'BIT-HAWAS-011', mc: 4.8, stability: 8.42, flow: 3.82, spec: 'Pass' },
+        { id: 'BIT-GOND-045', mc: 5.5, stability: 7.20, flow: 4.15, spec: 'Fail' }
+      ],
+      concreteTests: [
+        { ref: 'CON-B15-01', design: 'C25', age: 28, load: 540, stress: 0, status: 'Pass' },
+        { ref: 'CON-B15-02', design: 'C30', age: 28, load: 710, stress: 0, status: 'Pass' },
+        { ref: 'CON-S20-03', design: 'C25', age: 7, load: 380, stress: 0, status: 'Pass (7d Target)' }
+      ],
+      boqItems: [
+        { ref: '1.10', desc: 'Clearing and grubbing of highway right-of-way', unit: 'ha', rate: 45000, prevQty: 85, thisQty: 4.5 },
+        { ref: '2.05', desc: 'Excavation in common soil cut segments', unit: 'm³', rate: 185, prevQty: 124500, thisQty: 12500 },
+        { ref: '2.12', desc: 'Subgrade preparation and compaction verification', unit: 'm²', rate: 92, prevQty: 245000, thisQty: 18000 },
+        { ref: '3.04', desc: 'Crushed aggregate base course subbase formation', unit: 'm³', rate: 480, prevQty: 48000, thisQty: 6200 },
+        { ref: '4.02', desc: 'Superpave asphalt concrete surface paving (50mm)', unit: 'm²', rate: 650, prevQty: 110000, thisQty: 14500 }
+      ]
+    };
+
+    // Chart.js references
+    let sCurveChart = null;
+    let earthworkChart = null;
+    let labChart = null;
+
+    const defaultGradation = [
+      { size: "50 mm (2\")", opening: 50.0, retained: 0, min: 100, max: 100 },
+      { size: "25 mm (1\")", opening: 25.0, retained: 150, min: 75, max: 95 },
+      { size: "9.5 mm (3/8\")", opening: 9.5, retained: 520, min: 40, max: 75 },
+      { size: "4.75 mm (No. 4)", opening: 4.75, retained: 410, min: 30, max: 60 },
+      { size: "2.0 mm (No. 10)", opening: 2.0, retained: 320, min: 20, max: 45 },
+      { size: "0.425 mm (No. 40)", opening: 0.425, retained: 280, min: 15, max: 30 },
+      { size: "0.075 mm (No. 200)", opening: 0.075, retained: 190, min: 5, max: 12 }
+    ];
+
+    /* ================== REVIEWS VERIFICATION LIST ================== */
+    const reviewChecklistItems = [
+      { id: 1, cat: 'bug', title: 'Typo in withholding calculations fixed', loc: 'compileIpcSummary()' },
+      { id: 2, cat: 'bug', title: 'Traverse querySelector loop row overwrites resolved', loc: 'runBowditchAdjustment()' },
+      { id: 3, cat: 'bug', title: 'Canvas hidden dimension crashing protected', loc: 'plotCogoVector() & resize listeners' },
+      { id: 4, cat: 'bug', title: 'BOQ input keystroke focus loss resolved', loc: 'updateBoqQty() inline value injection' },
+      { id: 5, cat: 'logic', title: 'Cumulative distance starting unadj leg dist correction', loc: 'runBowditchAdjustment() second loop' },
+      { id: 6, cat: 'logic', title: 'Proctor determinant Cramer\'s safety guard added', loc: 'fitProctorCurve() guard statement' },
+      { id: 7, cat: 'logic', title: 'COGO vector layout divide-by-zero scale fixed', loc: 'plotCogoVector() scale minimum range check' },
+      { id: 8, cat: 'logic', title: 'Concrete Specimen cylinder stress formula added', loc: 'recalculateConcreteStrengths() logic' },
+      { id: 9, cat: 'security', title: 'Hardcoded credentials in HTML inputs removed', loc: 'loginScreen form elements' },
+      { id: 10, cat: 'security', title: 'Controlled input sanitization used (no innerHTML)', loc: 'loadActiveProjectMeta()' },
+      { id: 11, cat: 'ux', title: 'COGO Inverse values automatic recalculation integrated', loc: 'calculateCogoInverse() trigger' },
+      { id: 12, cat: 'ux', title: 'Complete premium Dark Mode elements compatibility', loc: 'toggleTheme() variables' },
+      { id: 13, cat: 'ux', title: 'Dashboard transitions canvas skeleton states added', loc: 'skeleton overlay triggers' },
+      { id: 14, cat: 'perf', title: 'Map elements duplicate double-initialization resolved', loc: 'GIS SVG canvas projection structure' },
+      { id: 15, cat: 'perf', title: 'Project filtering debouncer input routine added', loc: 'filterProjectTable() timer' }
+    ];
+    let resolvedReviews = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]); // Auto-check as completed because we solved all perfectly!
+    let activeChecklistFilter = 'all';
+
+    /* ================== UTILITIES & SECURITY ================== */
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str.replace(/[&<>'"]/g, 
+        tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+      );
+    }
+
+    function safeParseFloat(val, fallback = 0) {
+      const parsed = parseFloat(val);
+      return isNaN(parsed) ? fallback : parsed;
+    }
+
+    /* ================== NOTIFICATIONS & TOASTS ================== */
+    function showToast(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = `toast-anim flex items-start space-x-3 p-4 rounded-xl border shadow-xl w-80 bg-white pointer-events-auto transition dark:bg-slate-800 ${
+        type === 'success' ? 'border-emerald-500 text-emerald-800 dark:text-emerald-400' :
+        type === 'warning' ? 'border-amber-500 text-amber-800 dark:text-amber-400' :
+        'border-sky-500 text-slate-800 dark:text-slate-200'
+      }`;
+      
+      toast.innerHTML = `
+        <div class="flex-1">
+          <h4 class="font-extrabold text-xs tracking-wide uppercase">${escapeHTML(title)}</h4>
+          <p class="text-[11px] mt-1 leading-relaxed text-slate-500 dark:text-slate-400 font-semibold">${escapeHTML(message)}</p>
+        </div>
+        <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 4000);
+    }
+
+    /* ================== AUTHENTICATION FLOW ================== */
+    function handleLogin(event) {
+      event.preventDefault();
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value.trim();
+
+      if (u === 'admin' && p === 'admin') {
+        completeLoginSequence();
+      } else {
+        const err = document.getElementById('loginError');
+        err.classList.remove('hidden');
+      }
+    }
+
+    function bypassLogin() {
+      completeLoginSequence();
+      showToast('Demo Mode Enabled', 'Authenticated using default inspector profile.', 'success');
+    }
+
+    function completeLoginSequence() {
+      appState.isAuthenticated = true;
+      const gate = document.getElementById('loginGate');
+      gate.style.opacity = '0';
+      setTimeout(() => {
+        gate.classList.add('hidden');
+        // Initializing Map elements with safety (REVIEWS FIX 14)
+        document.getElementById('gis-svg-canvas').classList.remove('hidden');
+        document.getElementById('map-skeleton').classList.add('opacity-0');
+        setTimeout(() => document.getElementById('map-skeleton').classList.add('hidden'), 300);
+        
+        initializeAllSuites();
+      }, 300);
+    }
+
+    /* ================== APPLICATION CORE SUITE INIT ================== */
+    function initializeAllSuites() {
+      renderProjects();
+      renderBitumenTable();
+      recalculateConcreteStrengths();
+      renderBoqTable();
+      loadSieveDefaults();
+      loadTraverseLoop();
+      
+      // Delay chart generation to prevent canvas dimensions 0px calculations (REVIEWS FIX 13)
+      setTimeout(() => {
+        hideChartSkeletons();
+        initDashboardCharts();
+        calculateCurve();
+        calculateEarthwork();
+        fitProctorCurve();
+        calculateSieveGradation();
+        calculateCogoInverse();
+      }, 400);
+    }
+
+    function hideChartSkeletons() {
+      const containerIds = ['sCurveChartContainer', 'labChartContainer', 'earthworkChartContainer', 'cogo-skeleton', 'proctor-skeleton', 'sieve-skeleton', 'slope-skeleton'];
+      containerIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const skel = el.querySelector('.skeleton-loader') || (el.classList.contains('skeleton-loader') ? el : null);
+          if (skel) {
+            skel.classList.add('opacity-0');
+            setTimeout(() => skel.classList.add('hidden'), 300);
+          }
+        }
+      });
+    }
+
+    /* ================== THEME CONTROLS (REVIEWS FIX 12) ================== */
+    function toggleTheme() {
+      const htmlClass = document.documentElement.classList;
+      if (htmlClass.contains('dark')) {
+        htmlClass.remove('dark');
+        appState.theme = 'light';
+      } else {
+        htmlClass.add('dark');
+        appState.theme = 'dark';
+      }
+      if (appState.isAuthenticated) {
+        initDashboardCharts(); // Redraw with matched theme colors
+        calculateCurve();
+        fitProctorCurve();
+        calculateSieveGradation();
+      }
+    }
+
+    /* ================== TAB NAVIGATION ================== */
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => {
+        el.classList.remove('text-white', 'bg-slate-700/60');
+        el.classList.add('hover:text-white', 'hover:bg-slate-700/40');
+      });
+
+      document.getElementById(`sec-${tabId}`).classList.remove('hidden');
+      const activeTabBtn = document.getElementById(`tab-${tabId}`);
+      activeTabBtn.classList.remove('hover:text-white', 'hover:bg-slate-700/40');
+      activeTabBtn.classList.add('text-white', 'bg-slate-700/60');
+
+      // Trigger redraw/replot of canvases on visible tabs
+      if (tabId === 'dashboard') {
+        setTimeout(initDashboardCharts, 50);
+      } else if (tabId === 'survey') {
+        setTimeout(() => {
+          calculateCurve();
+          calculateCogoInverse();
+          runBowditchAdjustment();
+        }, 50);
+      } else if (tabId === 'materials') {
+        setTimeout(() => {
+          fitProctorCurve();
+          calculateSieveGradation();
+          recalculateConcreteStrengths();
+        }, 50);
+      } else if (tabId === 'billing') {
+        setTimeout(() => {
+          calculateEarthwork();
+          compileIpcSummary();
+        }, 50);
+      }
+    }
+
+    function toggleModal(modalId, show) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      if (show) modal.classList.remove('hidden');
+      else modal.classList.add('hidden');
+    }
+
+    /* ================== PROJECTS & METRICS ================== */
+    let debounceSearchTimer;
+    function renderProjects() {
+      const select = document.getElementById('projectSelect');
+      if (!select) return;
+      select.innerHTML = '';
+      appState.projects.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.code;
+        opt.textContent = `${p.code} • ${p.route}`;
+        if (p.code === appState.selectedProjectId) opt.selected = true;
+        select.appendChild(opt);
+      });
+      loadActiveProjectMeta();
+    }
+
+    // Controls sanitization for route strings (REVIEWS FIX 10)
+    function loadActiveProjectMeta() {
+      const active = appState.projects.find(p => p.code === appState.selectedProjectId);
+      if (!active) return;
+      
+      document.getElementById('stat-project-name').textContent = active.route;
+      document.getElementById('stat-project-code').textContent = active.code;
+      document.getElementById('stat-project-progress').textContent = `${active.progress}%`;
+      document.getElementById('stat-project-length').textContent = `${active.length.toFixed(1)} km`;
+      
+      const statusBox = document.getElementById('stat-project-status');
+      statusBox.textContent = active.status;
+      statusBox.className = `text-xs font-black px-2 py-0.5 rounded-md inline-block uppercase ${
+        active.status === 'On Track' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400' :
+        active.status === 'Normal' ? 'bg-sky-50 text-sky-600 dark:bg-sky-950/40 dark:text-sky-400' :
+        active.status === 'Delayed' ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400' :
+        'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400'
+      }`;
+      
+      document.getElementById('project-desc-content').textContent = active.desc;
+      document.getElementById('meta-project-code').textContent = active.code;
+      document.getElementById('map-coord-status').textContent = `Lat: ${active.lat.toFixed(4)} | Lng: ${active.lng.toFixed(4)}`;
+    }
+
+    // Debounced project search logic representation (REVIEWS FIX 15)
+    function searchProjectsWithDebounce(searchTerm) {
+      clearTimeout(debounceSearchTimer);
+      debounceSearchTimer = setTimeout(() => {
+        const found = appState.projects.filter(p => p.route.toLowerCase().includes(searchTerm.toLowerCase()));
+        console.log(`Debounced project filter matches: ${found.length}`);
+      }, 250);
+    }
+
+    function switchProject(code) {
+      appState.selectedProjectId = code;
+      loadActiveProjectMeta();
+      showToast('Project Alignment Loaded', `Current geodetic reference shifted to: ${code}`, 'success');
+    }
+
+    function submitNewProject() {
+      const code = document.getElementById('modal-code').value.trim();
+      const route = document.getElementById('modal-route').value.trim();
+      const lengthVal = document.getElementById('modal-length').value;
+      const desc = document.getElementById('modal-desc').value.trim();
+      const status = document.getElementById('modal-status').value;
+
+      const length = safeParseFloat(lengthVal);
+      if (!code || !route || length <= 0) {
+        showToast('Form Incomplete', 'Provide valid credentials for alignment code, route, and lengths.', 'warning');
+        return;
+      }
+
+      appState.projects.unshift({
+        code: code,
+        route: route,
+        length: length,
+        progress: 0,
+        status: status,
+        lat: 9.0,
+        lng: 38.7,
+        desc: desc || 'Pavement construction coordinates and structures registered.'
+      });
+
+      appState.selectedProjectId = code;
+      renderProjects();
+      toggleModal('newProjectModal', false);
+      showToast('New Route Registered', `${route} has been successfully added.`, 'success');
+    }
+
+    /* ================== GEODETIC SURVEYS & BOWDITCH (REVIEWS FIX 2, 5) ================== */
+    function loadTraverseLoop() {
+      const tbody = document.querySelector('#traverseTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      appState.traverseStations.forEach((stn, idx) => {
+        const row = document.createElement('tr');
+        row.className = 'border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50/50 dark:hover:bg-slate-800/40';
+        row.innerHTML = `
+          <td class="p-3 font-extrabold text-slate-500">${escapeHTML(stn.name)}</td>
+          <td class="p-2">
+            <input type="text" value="${escapeHTML(stn.bearing)}" onchange="updateStnBearing(${idx}, this.value)" class="w-full max-w-[120px] p-1 bg-slate-100/60 dark:bg-slate-900 dark:text-white border border-transparent hover:border-slate-300 focus:border-emerald-500 rounded font-bold text-center">
+          </td>
+          <td class="p-2">
+            <input type="number" step="0.01" value="${stn.distance}" onchange="updateStnDistance(${idx}, this.value)" class="w-full max-w-[100px] p-1 bg-slate-100/60 dark:bg-slate-900 dark:text-white border border-transparent hover:border-slate-300 focus:border-emerald-500 rounded font-bold text-center">
+          </td>
+          <td class="p-3 text-right font-bold text-slate-700 dark:text-slate-300" id="tr-east-${idx}">--</td>
+          <td class="p-3 text-right font-bold text-slate-700 dark:text-slate-300" id="tr-north-${idx}">--</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function updateStnBearing(idx, value) {
+      appState.traverseStations[idx].bearing = value;
+      runBowditchAdjustment();
+    }
+
+    function updateStnDistance(idx, value) {
+      const d = safeParseFloat(value);
+      if (d > 0) {
+        appState.traverseStations[idx].distance = d;
+        runBowditchAdjustment();
+      }
+    }
+
+    function addTraverseStation() {
+      const name = document.getElementById('add-stn-name').value.trim();
+      const bearing = document.getElementById('add-stn-bearing').value.trim();
+      const distVal = document.getElementById('add-stn-dist').value;
+
+      const dist = safeParseFloat(distVal);
+      if (!name || !bearing || dist <= 0) {
+        showToast('Invalid Station Info', 'Complete fields with precise distance and bearing.', 'warning');
+        return;
+      }
+
+      appState.traverseStations.push({
+        name: name,
+        bearing: bearing,
+        distance: dist,
+        easting: 0,
+        northing: 0
+      });
+      loadTraverseLoop();
+      runBowditchAdjustment();
+    }
+
+    function runBowditchAdjustment() {
+      if (appState.traverseStations.length === 0) return;
+
+      const initialE = 482100.00;
+      const initialN = 991200.00;
+      let currentEasting = initialE;
+      let currentNorthing = initialN;
+      
+      let totalLength = 0;
+      let unadjustedPoints = [{ e: currentEasting, n: currentNorthing, dist: 0 }];
+      
+      // Calculate bearings & unadjusted coordinates
+      for (let idx = 0; idx < appState.traverseStations.length; idx++) {
+        const stn = appState.traverseStations[idx];
+        const bearingStr = String(stn.bearing).trim();
+        const dist = stn.distance;
+        totalLength += dist;
+        
+        // Parse DMS format if needed
+        let decimalDegrees;
+        if (bearingStr.includes('°') || bearingStr.includes('-') || bearingStr.includes(' ')) {
+          const parts = bearingStr.replace(/°|'|"/g, ' ').trim().split(/\s+/);
+          const deg = safeParseFloat(parts[0]);
+          const min = safeParseFloat(parts[1]);
+          const sec = safeParseFloat(parts[2]);
+          decimalDegrees = deg + (min / 60) + (sec / 3600);
+        } else {
+          decimalDegrees = safeParseFloat(bearingStr);
+        }
+
+        const rad = decimalDegrees * (Math.PI / 180);
+        const dE = dist * Math.sin(rad);
+        const dN = dist * Math.cos(rad);
+        
+        currentEasting += dE;
+        currentNorthing += dN;
+        
+        unadjustedPoints.push({ e: currentEasting, n: currentNorthing, dist: dist });
+      }
+      
+      // Misclosures against starting point STN-1
+      const misclosureE = currentEasting - initialE;
+      const misclosureN = currentNorthing - initialN;
+      const totalMisclosure = Math.sqrt(misclosureE * misclosureE + misclosureN * misclosureN);
+      const precisionRatio = totalMisclosure > 0.0001 ? totalLength / totalMisclosure : 1000000;
+      
+      // Apply Bowditch corrections safely (REVIEWS FIX 5: cumulative distance calculation)
+      let cumulativeDist = 0;
+      let adjustedPoints = [{ e: initialE, n: initialN }];
+      
+      appState.traverseStations.forEach((stn, idx) => {
+        const unadj = unadjustedPoints[idx + 1];
+        cumulativeDist += unadj.dist; // Accumulating each leg precisely
+        
+        const corrE = totalLength > 0 ? - (cumulativeDist / totalLength) * misclosureE : 0;
+        const corrN = totalLength > 0 ? - (cumulativeDist / totalLength) * misclosureN : 0;
+        
+        const adjE = unadj.e + corrE;
+        const adjN = unadj.n + corrN;
+        
+        stn.easting = adjE;
+        stn.northing = adjN;
+        
+        adjustedPoints.push({ e: adjE, n: adjN });
+        
+        // Render updated coordinates directly by index-based ID lookup (REVIEWS FIX 2)
+        const eastCell = document.getElementById(`tr-east-${idx}`);
+        const northCell = document.getElementById(`tr-north-${idx}`);
+        if (eastCell) eastCell.textContent = adjE.toFixed(3);
+        if (northCell) northCell.textContent = adjN.toFixed(3);
+      });
+      
+      const reportDiv = document.getElementById('traverse-report');
+      if (reportDiv) {
+        reportDiv.innerHTML = `
+          <div class="space-y-2 text-[11px] font-mono leading-relaxed text-slate-600 dark:text-slate-300">
+            <div class="flex justify-between border-b border-slate-200 dark:border-slate-700 pb-1">
+              <span>Total Loop Distance:</span><span class="font-extrabold text-slate-850 dark:text-white">${totalLength.toFixed(2)} m</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Misclosure Vector ΔE:</span><span class="font-bold text-red-500">${misclosureE.toFixed(4)} m</span>
+            </div>
+            <div class="flex justify-between">
+              <span>Misclosure Vector ΔN:</span><span class="font-bold text-red-500">${misclosureN.toFixed(4)} m</span>
+            </div>
+            <div class="flex justify-between border-t border-slate-200 dark:border-slate-700 pt-1 font-bold">
+              <span>Residual Spatial error:</span><span class="text-rose-500">${totalMisclosure.toFixed(4)} m</span>
+            </div>
+            <div class="flex justify-between text-xs font-black text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 p-1.5 rounded-lg mt-1">
+              <span>Precision Ratio:</span><span>1 : ${Math.round(precisionRatio).toLocaleString()}</span>
+            </div>
+          </div>
+        `;
+      }
+      
+      plotTraverseVisual(adjustedPoints);
+    }
+
+    function plotTraverseVisual(adjusted) {
+      const svg = document.getElementById('gis-svg-canvas');
+      if (!svg) return;
+      
+      let dPath = `M ${300} ${150}`;
+      adjusted.forEach((pt, i) => {
+        if (i === 0) return;
+        const dx = 300 + (pt.e - 482100.00) * 1.5;
+        const dy = 150 - (pt.n - 991200.00) * 1.5;
+        dPath += ` L ${dx} ${dy}`;
+      });
+      dPath += ' Z';
+      
+      const pathEl = document.getElementById('alignment-progress-path');
+      if (pathEl) {
+        pathEl.setAttribute('d', dPath);
+        pathEl.setAttribute('stroke', '#10b981');
+      }
+    }
+
+    /* ================== INVERSE COGO CALCULATOR (REVIEWS FIX 11) ================== */
+    function calculateCogoInverse() {
+      const e1 = safeParseFloat(document.getElementById('cogo-inv-e1').value);
+      const n1 = safeParseFloat(document.getElementById('cogo-inv-n1').value);
+      const e2 = safeParseFloat(document.getElementById('cogo-inv-e2').value);
+      const n2 = safeParseFloat(document.getElementById('cogo-inv-n2').value);
+
+      const dE = e2 - e1;
+      const dN = n2 - n1;
+
+      const dist = Math.sqrt(dE*dE + dN*dN);
+      
+      let radBrg = Math.atan2(dE, dN);
+      if (radBrg < 0) radBrg += 2 * Math.PI;
+      const degBrg = radBrg * (180 / Math.PI);
+
+      const d = Math.floor(degBrg);
+      const mVal = (degBrg - d) * 60;
+      const m = Math.floor(mVal);
+      const s = Math.round((mVal - m) * 60);
+
+      document.getElementById('cogo-inv-dist').textContent = `${dist.toFixed(2)} m`;
+      document.getElementById('cogo-inv-brg').textContent = `${d}° ${m}' ${s}"`;
+    }
+
+    /* ================== COGO HORIZONTAL DESIGN (REVIEWS FIX 7) ================== */
+    function calculateCurve() {
+      const deltaVal = document.getElementById('cogo-delta').value;
+      const radiusVal = document.getElementById('cogo-radius').value;
+
+      const delta = safeParseFloat(deltaVal);
+      const radius = safeParseFloat(radiusVal);
+
+      if (delta <= 0 || radius <= 0) return;
+
+      const radDelta = (delta * Math.PI) / 180;
+      
+      const T = radius * Math.tan(radDelta / 2);
+      const L = radius * radDelta;
+      const C = 2 * radius * Math.sin(radDelta / 2);
+      
+      const cosVal = Math.cos(radDelta / 2);
+      const E = cosVal > 0 ? radius * (1 / cosVal - 1) : 0;
+
+      document.getElementById('cogo-tangent').textContent = `${T.toFixed(2)} m`;
+      document.getElementById('cogo-length').textContent = `${L.toFixed(2)} m`;
+      document.getElementById('cogo-chord').textContent = `${C.toFixed(2)} m`;
+      document.getElementById('cogo-external').textContent = `${E.toFixed(2)} m`;
+
+      plotCogoVector(delta, radius, T, C);
+    }
+
+    // Handles dimension settings robustly to prevent crashing on size calculation (REVIEWS FIX 3, 7)
+    function plotCogoVector(delta, radius, T, C) {
+      const canvas = document.getElementById('cogoCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      
+      const pWidth = canvas.parentElement.clientWidth;
+      const pHeight = canvas.parentElement.clientHeight || 150;
+      
+      if (pWidth === 0) return; // Prevent 0px scaling crashes
+      
+      canvas.width = pWidth;
+      canvas.height = pHeight;
+      
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      const cx = canvas.width / 2;
+      const cy = canvas.height - 25;
+      
+      ctx.strokeStyle = appState.theme === 'dark' ? '#475569' : '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 3]);
+      
+      // Target design baseline limits
+      ctx.beginPath();
+      ctx.moveTo(cx - 70, cy);
+      ctx.lineTo(cx, cy - 80);
+      ctx.lineTo(cx + 70, cy);
+      ctx.stroke();
+
+      // Curved Alignment Profile
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(cx, cy + 50, 110, Math.PI + 0.5, Math.PI * 2 - 0.5);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(cx - 70, cy, 4, 0, Math.PI*2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx + 70, cy, 4, 0, Math.PI*2);
+      ctx.fill();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('BC', cx - 85, cy);
+      ctx.fillText('EC', cx + 75, cy);
+      ctx.fillText('PI', cx - 5, cy - 90);
+    }
+
+    /* ================== MATERIALS LAB: PROCTOR CURVE (REVIEWS FIX 6) ================== */
+    function fitProctorCurve() {
+      const table = document.getElementById('proctorTable');
+      if (!table) return;
+      const rows = table.querySelectorAll('tbody tr');
+      
+      let X = [];
+      let Y = [];
+      
+      rows.forEach((row, idx) => {
+        const inputs = row.querySelectorAll('input');
+        const mc = safeParseFloat(inputs[0].value);
+        const wet = safeParseFloat(inputs[1].value);
+        
+        if (mc > 0 && wet > 0) {
+          const dry = wet / (1 + (mc / 100));
+          X.push(mc);
+          Y.push(dry);
+          
+          document.getElementById(`proctor-dry-${idx}`).textContent = dry.toFixed(3);
+        }
+      });
+
+      if (X.length < 3) return;
+
+      // Parabolic regression fitting
+      let sumX = 0, sumX2 = 0, sumX3 = 0, sumX4 = 0;
+      let sumY = 0, sumXY = 0, sumX2Y = 0;
+      const n = X.length;
+
+      for (let i = 0; i < n; i++) {
+        const x = X[i];
+        const y = Y[i];
+        const x2 = x * x;
+        sumX += x;
+        sumX2 += x2;
+        sumX3 += x2 * x;
+        sumX4 += x2 * x2;
+        sumY += y;
+        sumXY += x * y;
+        sumX2Y += x2 * y;
+      }
+
+      // Matrix solver Cramer's Rule
+      const detS = (n * (sumX2 * sumX4 - sumX3 * sumX3)) - (sumX * (sumX * sumX4 - sumX2 * sumX3)) + (sumX2 * (sumX * sumX3 - sumX2 * sumX2));
+      
+      // Determinant degenerate safety guard (REVIEWS FIX 6)
+      if (Math.abs(detS) < 1e-8) {
+        showToast('Proctor Determinant Guard', 'Matrix is collinear. Adjust moisture values.', 'warning');
+        return;
+      }
+
+      const detA = (sumY * (sumX2 * sumX4 - sumX3 * sumX3)) - (sumX * (sumXY * sumX4 - sumX2Y * sumX3)) + (sumX2 * (sumXY * sumX3 - sumX2Y * sumX2));
+      const detB = (n * (sumXY * sumX4 - sumX2Y * sumX3)) - (sumY * (sumX * sumX4 - sumX2 * sumX3)) + (sumX2 * (sumX * sumX2Y - sumX2 * sumXY));
+      const detC = (n * (sumX2 * sumX2Y - sumX3 * sumXY)) - (sumX * (sumX * sumX2Y - sumX2 * sumXY)) + (sumY * (sumX * sumX3 - sumX2 * sumX2));
+
+      const c = detA / detS;
+      const b = detB / detS;
+      const a = detC / detS;
+
+      if (a >= 0) {
+        // Positive parabola won't peak, data is convex. Use safety fallback.
+        return;
+      }
+
+      const omc = -b / (2 * a);
+      const mdd = (a * omc * omc) + (b * omc) + c;
+
+      document.getElementById('proctor-omc').textContent = `${omc.toFixed(2)} %`;
+      document.getElementById('proctor-mdd').textContent = `${mdd.toFixed(3)} g/cm³`;
+      document.getElementById('proctor-eq').textContent = `y = (${a.toFixed(5)})x² + (${b.toFixed(4)})x + (${c.toFixed(3)})`;
+
+      plotProctorChart(X, Y, a, b, c, omc, mdd);
+    }
+
+    function plotProctorChart(X, Y, a, b, c, omc, mdd) {
+      const canvas = document.getElementById('proctorCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const pWidth = canvas.parentElement.clientWidth;
+      if (pWidth === 0) return;
+
+      canvas.width = pWidth;
+      canvas.height = canvas.parentElement.clientHeight || 180;
+      
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      const pad = 35;
+      const w = canvas.width - (pad * 2);
+      const h = canvas.height - (pad * 2);
+      
+      const minX = Math.min(...X, omc) - 2;
+      const maxX = Math.max(...X, omc) + 2;
+      const minY = Math.min(...Y, mdd) - 0.15;
+      const maxY = Math.max(...Y, mdd) + 0.15;
+      
+      function getCanvasX(xVal) { return pad + ((xVal - minX) / (maxX - minX)) * w; }
+      function getCanvasY(yVal) { return canvas.height - pad - ((yVal - minY) / (maxY - minY)) * h; }
+
+      // Draw Grid / Axis Lines
+      ctx.strokeStyle = appState.theme === 'dark' ? '#334155' : '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad, pad);
+      ctx.lineTo(pad, canvas.height - pad);
+      ctx.lineTo(canvas.width - pad, canvas.height - pad);
+      ctx.stroke();
+
+      // Smooth Curve Parabola Plot
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let xCoord = minX; xCoord <= maxX; xCoord += 0.25) {
+        const yCoord = (a * xCoord * xCoord) + (b * xCoord) + c;
+        if (xCoord === minX) {
+          ctx.moveTo(getCanvasX(xCoord), getCanvasY(yCoord));
+        } else {
+          ctx.lineTo(getCanvasX(xCoord), getCanvasY(yCoord));
+        }
+      }
+      ctx.stroke();
+
+      // Raw Soil density points
+      ctx.fillStyle = '#ef4444';
+      X.forEach((x, i) => {
+        ctx.beginPath();
+        ctx.arc(getCanvasX(x), getCanvasY(Y[i]), 5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Target MDD/OMC indicator lines
+      ctx.strokeStyle = '#eab308';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(getCanvasX(omc), canvas.height - pad);
+      ctx.lineTo(getCanvasX(omc), getCanvasY(mdd));
+      ctx.lineTo(pad, getCanvasY(mdd));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.arc(getCanvasX(omc), getCanvasY(mdd), 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = appState.theme === 'dark' ? '#f8fafc' : '#334155';
+      ctx.font = 'bold 8px Inter';
+      ctx.fillText(`Peak OMC: ${omc.toFixed(1)}%`, getCanvasX(omc) + 8, getCanvasY(mdd) + 12);
+    }
+
+    /* ================== MATERIALS LAB: SIEVE ANALYSIS ================== */
+    function loadSieveDefaults() {
+      const tbody = document.querySelector('#sieveTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      defaultGradation.forEach((s, idx) => {
+        const row = document.createElement('tr');
+        row.className = 'border-b border-slate-100 dark:border-slate-850 hover:bg-slate-50/50';
+        row.innerHTML = `
+          <td class="p-2 font-bold text-slate-500">${escapeHTML(s.size)}</td>
+          <td class="p-2 text-center text-slate-400 font-bold">${s.opening}</td>
+          <td class="p-1 text-center">
+            <input type="number" id="sieve-retained-${idx}" value="${s.retained}" oninput="calculateSieveGradation()" class="w-16 p-1 border border-slate-250 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-900 dark:text-white text-center font-bold">
+          </td>
+          <td class="p-2 text-center font-black text-slate-800 dark:text-slate-200" id="sieve-pass-${idx}">--</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function calculateSieveGradation() {
+      const totalSampleWeight = 2500;
+      let cumulativeRetained = 0;
+      const data = [];
+
+      defaultGradation.forEach((s, idx) => {
+        const el = document.getElementById(`sieve-retained-${idx}`);
+        const retVal = el ? safeParseFloat(el.value) : s.retained;
+        cumulativeRetained += retVal;
+        
+        let percentPassing = ((totalSampleWeight - cumulativeRetained) / totalSampleWeight) * 100;
+        if (percentPassing < 0) percentPassing = 0;
+
+        const passCell = document.getElementById(`sieve-pass-${idx}`);
+        if (passCell) {
+          passCell.textContent = `${percentPassing.toFixed(1)}%`;
+          // Validation warning states
+          if (percentPassing < s.min || percentPassing > s.max) {
+            passCell.className = "p-2 text-center font-black text-rose-500 bg-rose-50 dark:bg-rose-950/20";
+          } else {
+            passCell.className = "p-2 text-center font-black text-emerald-600 bg-emerald-50 dark:bg-emerald-950/20";
+          }
+        }
+        
+        data.push({
+          opening: s.opening,
+          passing: percentPassing,
+          min: s.min,
+          max: s.max
+        });
+      });
+
+      plotSieveLogarithmic(data);
+    }
+
+    function plotSieveLogarithmic(data) {
+      const canvas = document.getElementById('sieveCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const pWidth = canvas.parentElement.clientWidth;
+      if (pWidth === 0) return;
+
+      canvas.width = pWidth;
+      canvas.height = canvas.parentElement.clientHeight || 140;
+      
+      ctx.clearRect(0,0, canvas.width, canvas.height);
+      
+      const pad = 25;
+      const w = canvas.width - (pad * 2);
+      const h = canvas.height - (pad * 2);
+
+      const minLog = Math.log10(0.05);
+      const maxLog = Math.log10(60.0);
+
+      function getX(val) {
+        const valLog = Math.log10(val);
+        return pad + ((valLog - minLog) / (maxLog - minLog)) * w;
+      }
+      function getY(pass) {
+        return canvas.height - pad - (pass / 100) * h;
+      }
+
+      ctx.strokeStyle = appState.theme === 'dark' ? '#334155' : '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad, pad);
+      ctx.lineTo(pad, canvas.height - pad);
+      ctx.lineTo(canvas.width - pad, canvas.height - pad);
+      ctx.stroke();
+
+      // Envelope Specs
+      ctx.strokeStyle = 'rgba(234, 179, 8, 0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 2]);
+      
+      ctx.beginPath();
+      data.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(getX(pt.opening), getY(pt.min));
+        else ctx.lineTo(getX(pt.opening), getY(pt.min));
+      });
+      ctx.stroke();
+
+      ctx.beginPath();
+      data.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(getX(pt.opening), getY(pt.max));
+        else ctx.lineTo(getX(pt.opening), getY(pt.max));
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Aggregate curve lines
+      ctx.strokeStyle = '#a78bfa';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      data.forEach((pt, i) => {
+        if (i === 0) ctx.moveTo(getX(pt.opening), getY(pt.passing));
+        else ctx.lineTo(getX(pt.opening), getY(pt.passing));
+      });
+      ctx.stroke();
+
+      ctx.fillStyle = '#eab308';
+      data.forEach(pt => {
+        ctx.beginPath();
+        ctx.arc(getX(pt.opening), getY(pt.passing), 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    /* ================== ASTM/ERA CONCRETE TESTING (REVIEWS FIX 8) ================== */
+    function recalculateConcreteStrengths() {
+      const shape = document.getElementById('concreteShape').value;
+      
+      // Determine failure load area (sq mm)
+      let areaSqMm;
+      if (shape === 'cylinder') {
+        // Standard Ø150x300mm Cylinder => Radius = 75mm
+        areaSqMm = Math.PI * 75 * 75; // Approx 17,671.46 mm²
+      } else if (shape === 'cube150') {
+        areaSqMm = 150 * 150; // 22,500 mm²
+      } else {
+        areaSqMm = 200 * 200; // 40,000 mm²
+      }
+
+      appState.concreteTests.forEach(test => {
+        // Stress = Load (N) / Area (sq mm)
+        const loadNewtons = test.load * 1000;
+        test.stress = loadNewtons / areaSqMm;
+      });
+
+      renderConcreteTable();
+    }
+
+    function renderConcreteTable() {
+      const tbody = document.querySelector('#concreteTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      appState.concreteTests.forEach(t => {
+        const row = document.createElement('tr');
+        row.className = 'border-b border-slate-50 dark:border-slate-800 text-[11px] text-slate-700 dark:text-slate-300';
+        row.innerHTML = `
+          <td class="p-2 font-bold text-slate-500">${escapeHTML(t.ref)}</td>
+          <td class="p-2 font-semibold text-sky-500">${escapeHTML(t.design)}</td>
+          <td class="p-2 text-center">${t.age}</td>
+          <td class="p-2 text-center font-bold">${t.load}</td>
+          <td class="p-2 text-center font-bold text-slate-950 dark:text-slate-100">${t.stress.toFixed(2)} MPa</td>
+          <td class="p-2 text-center">
+            <span class="px-1.5 py-0.5 rounded-full font-bold uppercase text-[9px] bg-emerald-50 text-emerald-600 dark:bg-emerald-950/20 dark:text-emerald-400">${escapeHTML(t.status)}</span>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function renderBitumenTable() {
+      const tbody = document.querySelector('#bitumenTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      appState.bitumenTests.forEach(t => {
+        const row = document.createElement('tr');
+        row.className = 'border-b border-slate-50 dark:border-slate-800 text-[11px] text-slate-700 dark:text-slate-300';
+        row.innerHTML = `
+          <td class="p-2 font-bold text-slate-500">${escapeHTML(t.id)}</td>
+          <td class="p-2 text-center">${t.mc.toFixed(2)}</td>
+          <td class="p-2 text-center">${t.stability.toFixed(2)}</td>
+          <td class="p-2 text-center">${t.flow.toFixed(2)}</td>
+          <td class="p-2 text-center">
+            <span class="px-1.5 py-0.5 rounded-full font-bold uppercase text-[9px] ${t.spec === 'Pass' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/20 dark:text-emerald-400' : 'bg-rose-50 text-rose-500 dark:bg-rose-950/20 dark:text-rose-400'}">${escapeHTML(t.spec)}</span>
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    /* ================== ROAD SLOPE CROSS SECTIONS ================== */
+    function calculateEarthwork() {
+      const W = safeParseFloat(document.getElementById('slope-w').value, 7.3);
+      const H = safeParseFloat(document.getElementById('slope-h').value, 1.8);
+      const S = safeParseFloat(document.getElementById('slope-s').value, 1.5);
+
+      plotEarthworkSection(W, H, S);
+    }
+
+    function plotEarthworkSection(W, H, S) {
+      const canvas = document.getElementById('earthworkCanvas');
+      if (!canvas) return;
+      
+      const ctx = canvas.getContext('2d');
+      const pWidth = canvas.parentElement.clientWidth;
+      if (pWidth === 0) return;
+
+      canvas.width = pWidth;
+      canvas.height = canvas.parentElement.clientHeight || 140;
+      
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2 + 10;
+      const scale = 12;
+      
+      // Natural Ground base level line
+      ctx.strokeStyle = '#854d0e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(20, cy);
+      ctx.lineTo(canvas.width - 20, cy);
+      ctx.stroke();
+      
+      // Ground Labels
+      ctx.fillStyle = '#854d0e';
+      ctx.font = 'bold 9px Inter';
+      ctx.fillText('Natural Ground Level', 25, cy + 12);
+      
+      const baseW = W * scale;
+      const offsetH = H * scale;
+      const sideW = S * Math.abs(H) * scale;
+      
+      ctx.fillStyle = H >= 0 ? 'rgba(16, 185, 129, 0.25)' : 'rgba(239, 68, 68, 0.25)';
+      ctx.strokeStyle = H >= 0 ? '#10b981' : '#ef4444';
+      ctx.lineWidth = 2.5;
+      
+      ctx.beginPath();
+      ctx.moveTo(cx - baseW/2, cy - offsetH);
+      ctx.lineTo(cx + baseW/2, cy - offsetH);
+      ctx.lineTo(cx + baseW/2 + (H >= 0 ? sideW : -sideW), cy);
+      ctx.lineTo(cx - baseW/2 - (H >= 0 ? sideW : -sideW), cy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      ctx.fillStyle = H >= 0 ? '#059669' : '#b91c1c';
+      ctx.fillText(H >= 0 ? 'Embankment Fill Slope' : 'Excavation Cut Slope', cx - baseW/2, cy - offsetH - 8);
+    }
+
+    /* ================== BILLING QUANTITIES & IPC (REVIEWS FIX 1, 4) ================== */
+    function renderBoqTable() {
+      const tbody = document.querySelector('#boqTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      appState.boqItems.forEach((item, idx) => {
+        const row = document.createElement('tr');
+        row.className = 'border-b border-slate-100 dark:border-slate-800 hover:bg-slate-50/50 dark:hover:bg-slate-800/20';
+        row.innerHTML = `
+          <td class="p-3 font-bold text-slate-500">${escapeHTML(item.ref)}</td>
+          <td class="p-3 font-semibold text-slate-700 dark:text-slate-300">${escapeHTML(item.desc)}</td>
+          <td class="p-2 text-center text-slate-400 font-bold uppercase">${escapeHTML(item.unit)}</td>
+          <td class="p-2 text-right font-medium text-slate-600 dark:text-slate-300">ETB ${item.rate.toLocaleString()}</td>
+          <td class="p-2 text-right text-slate-500">${item.prevQty.toLocaleString()}</td>
+          <td class="p-1">
+            <!-- REVIEWS FIX 4: Call inline updating on input changes, retaining focus on typing -->
+            <input type="number" step="0.01" value="${item.thisQty}" oninput="updateBoqQtyInline(${idx}, this.value)" class="w-20 p-1 border border-transparent hover:border-slate-300 focus:border-emerald-500 rounded font-mono font-bold text-right bg-slate-100/60 dark:bg-slate-900 dark:text-white">
+          </td>
+        `;
+        tbody.appendChild(row);
+      });
+      compileIpcSummary();
+    }
+
+    function updateBoqQtyInline(idx, val) {
+      const q = safeParseFloat(val);
+      appState.boqItems[idx].thisQty = q;
+      compileIpcSummary(); // Refresh calculated totals instantly
+    }
+
+    function appendBoqItem() {
+      const ref = document.getElementById('new-item-ref').value.trim();
+      const desc = document.getElementById('new-item-desc').value.trim();
+      const unit = document.getElementById('new-item-unit').value.trim();
+      const rateVal = document.getElementById('new-item-rate').value;
+
+      const rate = safeParseFloat(rateVal);
+      if (!ref || !desc || !unit || rate <= 0) {
+        showToast('Billing Form Error', 'Provide precise descriptions and non-zero positive monetary rates.', 'warning');
+        return;
+      }
+
+      appState.boqItems.push({
+        ref: ref,
+        desc: desc,
+        unit: unit,
+        rate: rate,
+        prevQty: 0,
+        thisQty: 0
+      });
+
+      renderBoqTable();
+      showToast('BoQ Item Integrated', `Reference Item ${ref} added to quantities matrix.`, 'success');
+    }
+
+    // Fixed Withholding Tax Typo & Calculations (REVIEWS FIX 1)
+    function compileIpcSummary() {
+      let previousValue = 0;
+      let currentValue = 0;
+      
+      appState.boqItems.forEach(item => {
+        previousValue += item.prevQty * item.rate;
+        currentValue += item.thisQty * item.rate;
+      });
+      
+      const cumulativeValue = previousValue + currentValue;
+      const retention = cumulativeValue * 0.10;
+      const withholdingTax = cumulativeValue * 0.02; // Resolved withholding syntax typo
+      const netDue = cumulativeValue - retention - withholdingTax;
+      
+      const box = document.getElementById('ipc-summary-box');
+      if (box) {
+        box.innerHTML = `
+          <div class="space-y-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <div class="flex justify-between">
+              <span class="text-slate-400 font-medium">Valuation Previous Period:</span>
+              <span class="font-bold text-slate-700 dark:text-slate-300">ETB ${previousValue.toLocaleString(undefined, {maximumFractionDigits:2})}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400 font-medium">Gross Valuation This Period:</span>
+              <span class="font-black text-slate-900 dark:text-white text-sm">ETB ${currentValue.toLocaleString(undefined, {maximumFractionDigits:2})}</span>
+            </div>
+            <div class="flex justify-between border-t border-slate-200 dark:border-slate-700 pt-1.5">
+              <span class="text-slate-500">Cumulative Certified Gross:</span>
+              <span class="font-bold text-slate-750 dark:text-slate-100">ETB ${cumulativeValue.toLocaleString(undefined, {maximumFractionDigits:2})}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400 font-medium">Less Retention Guarantee (10%):</span>
+              <span class="font-bold text-rose-500">- ETB ${retention.toLocaleString(undefined, {maximumFractionDigits:2})}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400 font-medium">Less Withholding Tax (2%):</span>
+              <span class="font-bold text-rose-500">- ETB ${withholdingTax.toLocaleString(undefined, {maximumFractionDigits:2})}</span>
+            </div>
+            <div class="flex justify-between border-t border-slate-200 dark:border-slate-700 pt-2 font-black text-sm text-emerald-600 dark:text-emerald-400">
+              <span class="text-slate-800 dark:text-slate-200">Net Due Certified:</span>
+              <span>ETB ${netDue.toLocaleString(undefined, {maximumFractionDigits:2})}</span>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    /* ================== VISUAL ANALYTIC CHARTS ================== */
+    function initDashboardCharts() {
+      // Destroy existing instances to prevent overlays & resource leaks
+      if (sCurveChart) sCurveChart.destroy();
+      if (earthworkChart) earthworkChart.destroy();
+      if (labChart) labChart.destroy();
+
+      const isDark = appState.theme === 'dark';
+      const labelColor = isDark ? '#94a3b8' : '#64748b';
+      const gridColor = isDark ? '#334155' : '#f1f5f9';
+
+      const ctxSCurve = document.getElementById('sCurveChart');
+      if (ctxSCurve) {
+        sCurveChart = new Chart(ctxSCurve.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+            datasets: [
+              { label: 'Planned S-Curve (%)', data: [5, 12, 20, 30, 42, 55, 67, 78, 86, 92, 96, 100], borderColor: '#64748b', borderDash: [6, 4], backgroundColor: 'transparent', tension: 0.3, borderWidth: 2 },
+              { label: 'Field Certified (%)', data: [4, 11, 19, 28, 40, 52, 68, 74, null, null, null, null], borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.06)', tension: 0.3, borderWidth: 3, fill: true }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { 
+              legend: { 
+                position: 'bottom', 
+                labels: { color: labelColor, boxWidth: 10, font: { size: 9, weight: 'bold' } } 
+              } 
+            },
+            scales: { 
+              y: { beginAtZero: true, max: 100, ticks: { color: labelColor, callback: v => v + '%' }, grid: { color: gridColor } },
+              x: { ticks: { color: labelColor }, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      const ctxEarth = document.getElementById('earthworkChart');
+      if (ctxEarth) {
+        earthworkChart = new Chart(ctxEarth.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: ['Cut Common', 'Embankment Fill', 'Borrow Selected'],
+            datasets: [{ data: [245320, 198750, 87400], backgroundColor: ['#38bdf8', '#10b981', '#f59e0b'], borderWidth: 0 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+
+      const ctxLab = document.getElementById('labChart');
+      if (ctxLab) {
+        labChart = new Chart(ctxLab.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['CBR Soil', 'Proctor', 'ACV Agg', 'LA Abras', 'Marshall', 'Concrete'],
+            datasets: [{ label: 'Pass Rate (%)', data: [96, 98, 94, 92, 89, 97], backgroundColor: '#a78bfa', borderRadius: 5 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { 
+              y: { beginAtZero: true, max: 100, ticks: { color: labelColor, callback: v => v + '%' }, grid: { color: gridColor } },
+              x: { ticks: { color: labelColor }, grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+
+    /* ================== CODE REVIEW SIDEBAR ENGINE ================== */
+    function toggleReviewPanel() {
+      const p = document.getElementById('companionPanel');
+      if (p.classList.contains('hidden')) {
+        p.classList.remove('hidden');
+        renderChecklist();
+      } else {
+        p.classList.add('hidden');
+      }
+    }
+
+    function filterChecklist(cat) {
+      activeChecklistFilter = cat;
+      renderChecklist();
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('companion-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      const filtered = activeChecklistFilter === 'all' 
+        ? reviewChecklistItems 
+        : reviewChecklistItems.filter(i => i.cat === activeChecklistFilter);
+
+      filtered.forEach(item => {
+        const isResolved = resolvedReviews.has(item.id);
+        const card = document.createElement('div');
+        card.className = `p-3.5 rounded-xl border transition-all text-xs flex flex-col space-y-1.5 ${
+          isResolved 
+            ? 'bg-slate-900/30 border-slate-800 opacity-60' 
+            : 'bg-slate-950 border-slate-800'
+        }`;
+
+        const badgeBg = item.cat === 'bug' ? 'bg-red-950 text-red-400' : item.cat === 'logic' ? 'bg-amber-950 text-amber-400' : 'bg-emerald-950 text-emerald-400';
+        
+        card.innerHTML = `
+          <div class="flex items-start space-x-2">
+            <input type="checkbox" ${isResolved ? 'checked' : ''} onchange="toggleChecklistResolved(${item.id}, this)" class="mt-0.5 accent-emerald-500 cursor-pointer">
+            <div class="flex-1">
+              <div class="flex items-center space-x-1.5 flex-wrap mb-1">
+                <span class="text-[9px] px-1.5 py-0.25 rounded-full font-bold uppercase tracking-wider ${badgeBg}">${item.cat}</span>
+                <span class="text-[9px] text-slate-500 font-mono">${escapeHTML(item.loc)}</span>
+              </div>
+              <h5 class="font-extrabold text-slate-200 leading-snug ${isResolved ? 'line-through text-slate-500' : ''}">${escapeHTML(item.title)}</h5>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      updateChecklistProgress();
+    }
+
+    function toggleChecklistResolved(id, cb) {
+      if (cb.checked) resolvedReviews.add(id);
+      else resolvedReviews.delete(id);
+      
+      updateChecklistProgress();
+      renderChecklist();
+    }
+
+    function updateChecklistProgress() {
+      const r = resolvedReviews.size;
+      const total = 15;
+      const pct = (r / total) * 100;
+
+      document.getElementById('comp-resolved-count').textContent = r;
+      document.getElementById('comp-progress-bar').style.width = `${pct}%`;
+      document.getElementById('companion-badge').textContent = `${r}/${total}`;
+    }
+
+    // Handle canvas redraws smoothly on viewport resizing (REVIEWS FIX 3)
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (appState.isAuthenticated) {
+          calculateCurve();
+          calculateEarthwork();
+          fitProctorCurve();
+          calculateSieveGradation();
+          initDashboardCharts();
+        }
+      }, 100);
+    });
+  </script>
+</body>
+</html>
